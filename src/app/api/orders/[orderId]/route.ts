@@ -209,10 +209,10 @@ const hasOrderPermission = (order: Order, userId: string | null, isAdmin: boolea
 // GET /api/orders/[orderId] - Get specific order
 export async function GET(
   request: NextRequest,
-  { params }: { params: { orderId: string } }
+  { params }: { params: Promise<{ orderId: string }> }  // ✅ Fixed: params is a Promise
 ) {
   try {
-    const orderId = params.orderId
+    const { orderId } = await params  // ✅ Fixed: await params
     const userId = await getUserIdFromToken()
     
     // Check if user is authenticated
@@ -262,10 +262,10 @@ export async function GET(
 // PATCH /api/orders/[orderId] - Update order status or details
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { orderId: string } }
+  { params }: { params: Promise<{ orderId: string }> }  // ✅ Fixed: params is a Promise
 ) {
   try {
-    const orderId = params.orderId
+    const { orderId } = await params  // ✅ Fixed: await params
     const userId = await getUserIdFromToken()
     
     // Check if user is authenticated
@@ -359,10 +359,10 @@ export async function PATCH(
 // PUT /api/orders/[orderId] - Replace entire order (admin only)
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { orderId: string } }
+  { params }: { params: Promise<{ orderId: string }> }  // ✅ Fixed: params is a Promise
 ) {
   try {
-    const orderId = params.orderId
+    const { orderId } = await params  // ✅ Fixed: await params
     const userId = await getUserIdFromToken()
     
     // Check if user is authenticated
@@ -462,10 +462,10 @@ export async function PUT(
 // DELETE /api/orders/[orderId] - Cancel/delete order
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { orderId: string } }
+  { params }: { params: Promise<{ orderId: string }> }  // ✅ Fixed: params is a Promise
 ) {
   try {
-    const orderId = params.orderId
+    const { orderId } = await params  // ✅ Fixed: await params
     const userId = await getUserIdFromToken()
     
     // Check if user is authenticated
