@@ -17,17 +17,6 @@ interface Product {
   updatedAt: string
 }
 
-interface ProductResponse {
-  success: boolean
-  message?: string
-  product?: Product
-}
-
-interface ErrorResponse {
-  success: boolean
-  message: string
-}
-
 // Mock products database
 let products: Map<string, Product> = new Map()
 
@@ -73,7 +62,8 @@ initializeMockProducts()
 
 // Helper functions
 const getUserId = async (): Promise<string | null> => {
-  const token = (await cookies()).get('auth_token')?.value
+  const cookieStore = await cookies()
+  const token = cookieStore.get('auth_token')?.value
   if (!token) return null
   try {
     return JSON.parse(Buffer.from(token, 'base64').toString()).userId
@@ -87,10 +77,11 @@ const isAdmin = (userId: string | null): boolean => userId === '1'
 // GET /api/products/[productId]
 export async function GET(
   request: NextRequest,
-  { params }: { params: { productId: string } }
+  { params }: { params: Promise<{ productId: string }> }
 ) {
   try {
-    const product = products.get(params.productId)
+    const { productId } = await params
+    const product = products.get(productId)
     
     if (!product) {
       return NextResponse.json({ success: false, message: 'Product not found' }, { status: 404 })
@@ -110,14 +101,15 @@ export async function GET(
 // PATCH /api/products/[productId] - Partial update
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { productId: string } }
+  { params }: { params: Promise<{ productId: string }> }
 ) {
   try {
+    const { productId } = await params
     const userId = await getUserId()
     if (!userId) return NextResponse.json({ success: false, message: 'Authentication required' }, { status: 401 })
     if (!isAdmin(userId)) return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 403 })
 
-    const existing = products.get(params.productId)
+    const existing = products.get(productId)
     if (!existing) return NextResponse.json({ success: false, message: 'Product not found' }, { status: 404 })
 
     const updates = await request.json()
@@ -127,7 +119,7 @@ export async function PATCH(
       updatedAt: new Date().toISOString() 
     }
     
-    products.set(params.productId, updated)
+    products.set(productId, updated)
     return NextResponse.json({ success: true, message: 'Product updated', product: updated })
   } catch (error) {
     return NextResponse.json({ success: false, message: 'Update failed' }, { status: 500 })
@@ -137,14 +129,15 @@ export async function PATCH(
 // PUT /api/products/[productId] - Full update
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { productId: string } }
+  { params }: { params: Promise<{ productId: string }> }
 ) {
   try {
+    const { productId } = await params
     const userId = await getUserId()
     if (!userId) return NextResponse.json({ success: false, message: 'Authentication required' }, { status: 401 })
     if (!isAdmin(userId)) return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 403 })
 
-    const existing = products.get(params.productId)
+    const existing = products.get(productId)
     if (!existing) return NextResponse.json({ success: false, message: 'Product not found' }, { status: 404 })
 
     const data = await request.json()
@@ -160,12 +153,12 @@ export async function PUT(
     const updated = {
       ...existing,
       ...data,
-      id: params.productId,
+      id: productId,
       createdAt: existing.createdAt,
       updatedAt: new Date().toISOString()
     }
     
-    products.set(params.productId, updated)
+    products.set(productId, updated)
     return NextResponse.json({ success: true, message: 'Product updated', product: updated })
   } catch (error) {
     return NextResponse.json({ success: false, message: 'Update failed' }, { status: 500 })
@@ -175,18 +168,19 @@ export async function PUT(
 // DELETE /api/products/[productId]
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { productId: string } }
+  { params }: { params: Promise<{ productId: string }> }
 ) {
   try {
+    const { productId } = await params
     const userId = await getUserId()
     if (!userId) return NextResponse.json({ success: false, message: 'Authentication required' }, { status: 401 })
     if (!isAdmin(userId)) return NextResponse.json({ success: false, message: 'Unauthorized' }, { status: 403 })
 
-    if (!products.has(params.productId)) {
+    if (!products.has(productId)) {
       return NextResponse.json({ success: false, message: 'Product not found' }, { status: 404 })
     }
 
-    products.delete(params.productId)
+    products.delete(productId)
     return NextResponse.json({ success: true, message: 'Product deleted' })
   } catch (error) {
     return NextResponse.json({ success: false, message: 'Delete failed' }, { status: 500 })
